@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "File by Tag",
   "version": "1.2.0",
-  "description": "One-click filing: moves each selected message to the folder whose path matches its innermost tag (copies it when it has several unrelated tags). Untagged replies go to the folder of their thread; anything else is archived as usual.",
+  "description": "One-click filing: moves each reply into the folder of its thread; otherwise moves each selected message to the folder matching its innermost tag (copies for several unrelated tags), or archives as usual.",
   "author": "Aleksandar Shurbevski",
   "browser_specific_settings": {
     "gecko": {
