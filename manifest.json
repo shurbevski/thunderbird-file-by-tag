@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "File by Tag",
-  "version": "1.2.1",
-  "description": "One-click filing: moves each reply into the folder of its thread; otherwise moves each selected message to the folder matching its innermost tag (copies for several unrelated tags), or archives as usual.",
+  "version": "1.3.0",
+  "description": "One-click filing: moves each reply into the folder of its thread, with the same tags as its parent; otherwise moves each selected message to the folder matching its innermost tag (copies for several unrelated tags), or archives as usual.",
   "author": "Aleksandar Shurbevski",
   "browser_specific_settings": {
     "gecko": {
@@ -24,6 +24,7 @@
     "messagesRead",
     "messagesMove",
     "messagesTagsList",
+    "messagesUpdate",
     "menus",
     "notifications"
   ],

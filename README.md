@@ -15,13 +15,17 @@ Files each selected message into the folder whose path matches its tag name.
 Tag name `Announcements/Chourei` ↔ folder `Announcements/Chourei` in the same account (exact match, case-sensitive).
 Moves and copies can be undone with Ctrl+Z.
 
-## Thread filing (1.2)
+## Thread filing (1.2, tags since 1.3)
 For a message that is a reply, the add-on reads its `In-Reply-To` and `References` headers and searches
 the same account for those earlier messages, newest first. The first one found in a regular folder
 decides the destination, taking precedence over any tags on the message. Inbox, Sent, Drafts, Trash,
 Junk, Templates and Outbox are ignored; an Archives folder is used only if the thread is found nowhere
 else. If the message already sits in its thread's folder, it stays. If no earlier message is found in
 a filed folder, filing falls back to the message's tag(s), or normal Archive if there are none.
+
+Since 1.3, the reply also gets exactly the tags of that earlier ("parent") message: tags the parent
+has are added, and tags it doesn't have are removed, built-in ones (Important, To Do, …) included.
+This also happens when the reply already sits in its thread's folder.
 
 Every decision is logged: Add-ons Manager → gear → Debug Add-ons → Inspect → Console.
 

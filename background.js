@@ -4,7 +4,8 @@
 // Files each selected message:
 //   reply in a thread   -> the folder where the rest of its thread lives
 //                          (found via In-Reply-To / References), taking
-//                          precedence over any tags on the message
+//                          precedence over any tags on the message; the
+//                          reply's tags are set to exactly the parent's
 //   one matching tag    -> move to the folder whose path matches the tag
 //                          (e.g. "Announcements/Chourei") in the same account
 //   nested tags         -> only the innermost counts ("System" + "System/Logs"
@@ -103,8 +104,9 @@ async function threadRefs(msg) {
     return ids.slice(0, MAX_REFS);
   }
 
-  // The folder holding the most recent earlier message of msg's thread,
-  // or null. Archive folders are used only if nothing better is found.
+  // The most recent earlier message of msg's thread that sits in a regular
+  // folder, as { folder, parent }, or null. Archive folders are used only
+  // if nothing better is found.
   async function threadFolder(msg) {
     const refs = await threadRefs(msg);
     let archiveFallback = null;
@@ -118,15 +120,24 @@ async function threadRefs(msg) {
         if (!f || f.isVirtual) continue;
         const uses = f.specialUse || [];
         if (uses.some((u) => IGNORED_USES.has(u)) || /^\/?INBOX$/i.test(f.path)) continue;
-        if (f.id === msg.folder.id) return f; // already with its thread
+        if (f.id === msg.folder.id) return { folder: f, parent: m }; // already with its thread
         if (uses.includes("archives") || /^\/?Archives?(\/|$)/i.test(f.path)) {
-          archiveFallback ??= f;
+          archiveFallback ??= { folder: f, parent: m };
           continue;
         }
-        return f;
+        return { folder: f, parent: m };
       }
     }
     return archiveFallback;
+  }
+
+  // Give msg exactly the parent's tags (adds missing ones, removes others).
+  async function syncTags(msg, parent) {
+    const want = [...(parent.tags || [])];
+    const have = msg.tags || [];
+    if (want.length === have.length && want.every((t) => have.includes(t))) return;
+    await messenger.messages.update(msg.id, { tags: want });
+    log(msg.subject, "-> tags", JSON.stringify(have), "=>", JSON.stringify(want));
   }
 
   function push(map, key, id) {
@@ -154,13 +165,19 @@ async function threadRefs(msg) {
     for (const msg of messages) {
       if (!msg.folder || !msg.folder.accountId) { skipped++; continue; }
 
-      let folder = null;
+      let thread = null;
       try {
-        folder = await threadFolder(msg);
+        thread = await threadFolder(msg);
       } catch (e) {
         console.warn("File by Tag: thread lookup failed for", msg.subject, e);
       }
-      if (folder) {
+      if (thread) {
+        const folder = thread.folder;
+        try {
+          await syncTags(msg, thread.parent); // before moving: ids change on move
+        } catch (e) {
+          console.warn("File by Tag: could not copy tags for", msg.subject, e);
+        }
         if (folder.id === msg.folder.id) {
           log(msg.subject, "-> left (already in its thread's folder)");
         } else {
